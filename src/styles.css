@@ -2,8 +2,8 @@
   color-scheme: light dark;
   --paper: #fff;
   --ink: #000;
-  --soft: rgb(0 0 0 / 0.72);
-  --faint: rgb(0 0 0 / 0.6);
+  --soft: rgb(0 0 0 / 0.62);
+  --faint: rgb(0 0 0 / 0.42);
   --tint: rgb(0 0 0 / 0.05);
   --caret: #2b50ff;
   --picked: rgb(43 80 255 / 0.09);
@@ -20,11 +20,37 @@
   :root {
     --paper: #000;
     --ink: #f4f4f4;
-    --soft: rgb(255 255 255 / 0.74);
-    --faint: rgb(255 255 255 / 0.56);
+    --soft: rgb(255 255 255 / 0.64);
+    --faint: rgb(255 255 255 / 0.42);
     --tint: rgb(255 255 255 / 0.09);
     --caret: #8098ff;
     --picked: rgb(128 152 255 / 0.17);
+  }
+}
+
+:root[data-contrast='more'] {
+  --soft: rgb(0 0 0 / 0.72);
+  --faint: rgb(0 0 0 / 0.6);
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --soft: rgb(0 0 0 / 0.72);
+    --faint: rgb(0 0 0 / 0.6);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-contrast='more'] {
+    --soft: rgb(255 255 255 / 0.74);
+    --faint: rgb(255 255 255 / 0.56);
+  }
+}
+
+@media (prefers-color-scheme: dark) and (prefers-contrast: more) {
+  :root {
+    --soft: rgb(255 255 255 / 0.74);
+    --faint: rgb(255 255 255 / 0.56);
   }
 }
 
@@ -966,6 +992,10 @@ main > .problem {
   gap: 14px;
 }
 
+.switch-off {
+  color: var(--soft);
+}
+
 .switch > :first-child {
   width: 150px;
   color: var(--ink);
@@ -1134,6 +1164,8 @@ main > .problem {
   min-width: 24px;
   min-height: 24px;
   margin: -4px -6px -4px 0;
+  font-size: 16px;
+  line-height: 1;
   text-align: center;
   text-decoration: none;
 }
