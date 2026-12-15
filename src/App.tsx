@@ -17,9 +17,39 @@ import { forgetContacts } from './contacts'
 import { GRAMMAR_EVENT } from './grammar'
 import { conversations, formatAhead, named } from './format'
 import { isTyping, shortcutOf } from './keys'
+import { singleKeyAllowed } from './shortcuts'
 import { canUndo, emptyDraft, escapeStep, forwardDraft, isNewOutgoing, outgoingRows, withOutgoing, type Draft, indexOf, initialState, listKey, noMatchesText, reduce, savedDraft, searchLabel, withPending, type Fetching, type PendingAction, type Screen, type Toast } from './store'
 
 const VIEWS: readonly View[] = ['inbox', 'snoozed', 'drafts', 'sent', 'spam']
+
+const VIEW_LABEL: Readonly<Record<View, string>> = {
+  inbox: 'Inbox',
+  snoozed: 'Snoozed',
+  drafts: 'Drafts',
+  sent: 'Sent',
+  spam: 'Spam',
+}
+
+const SCREEN_TITLE: Readonly<Record<'compose' | 'settings' | 'help' | 'subscriptions', string>> = {
+  compose: 'Write',
+  settings: 'Settings',
+  help: 'Keyboard shortcuts',
+  subscriptions: 'Subscriptions',
+}
+
+const focusMain = (): void => {
+  const main = document.getElementById('main')
+  if (!main || main.contains(document.activeElement)) return
+  const target = main.querySelector<HTMLElement>('.row[aria-current="true"]') ?? main.querySelector<HTMLElement>('h1') ?? main
+  target.focus({ preventScroll: true })
+}
+
+const skipToMain = (event: { preventDefault: () => void }): void => {
+  event.preventDefault()
+  const main = document.getElementById('main')
+  const target = main?.querySelector<HTMLElement>('h1') ?? main
+  target?.focus()
+}
 
 const EMPTY: Readonly<Record<View, string>> = {
   inbox: 'Inbox is clear.',
@@ -980,6 +1010,7 @@ export const App = () => {
       }
       if (typing || event.metaKey || event.ctrlKey || event.altKey) return
       if (event.key === 'Enter' && event.target === keyboardFocus.current && actsOnEnter(event.target)) return
+      if (pressed === null || !singleKeyAllowed(pressed)) return
       const command = commands.find((each) => each.key === pressed)
       if (!command) return
       event.preventDefault()
@@ -1008,21 +1039,45 @@ export const App = () => {
     onView: selectView,
   }
 
+  const unreadCount = state.unread?.count ?? 0
+  const titled =
+    screen.kind === 'thread'
+      ? openThread?.subject ?? ''
+      : screen.kind === 'list'
+        ? searching
+          ? 'Search'
+          : `${VIEW_LABEL[view]}${view === 'inbox' && unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`
+        : SCREEN_TITLE[screen.kind]
+  useEffect(() => {
+    document.title = titled.trim() === '' ? 'Minimail' : `${titled} – Minimail`
+  }, [titled])
+
+  const shownScreen = useRef(screen.kind)
+  useEffect(() => {
+    if (shownScreen.current === screen.kind) return
+    shownScreen.current = screen.kind
+    requestAnimationFrame(focusMain)
+  }, [screen.kind])
+
   const mixed = state.account === 'all' && accounts.length > 1
   const scope = state.account === 'all' ? null : labelOf(state.account)
   const emptyText = searching && query.trim() !== '' ? noMatchesText(query.trim(), scope) : EMPTY[view]
 
   if (locked) {
     return (
-      <div className="page">
+      <main className="page">
+        <h1 className="visually-hidden">Minimail</h1>
         <p className="empty">{locked}</p>
-      </div>
+      </main>
     )
   }
-  if (!app) return <div className="page" />
+  if (!app) return <div className="page" aria-busy="true" />
 
   return (
     <div className="page">
+      <a className="skip-link" href="#main" onClick={skipToMain}>
+        Skip to content
+      </a>
       {screen.kind === 'list' && (
         <>
           <Header
@@ -1035,9 +1090,14 @@ export const App = () => {
               { label: 'Settings', keys: '⌘K', title: 'Settings (⌘K finds every command)', onSelect: () => go({ kind: 'settings' }) },
             ]}
           />
+          <main id="main" tabIndex={-1}>
+          <h1 className="visually-hidden" tabIndex={-1}>
+            {searching ? 'Search results' : VIEW_LABEL[view]}
+          </h1>
           {(searching || accounts.length > 1 || many) && (
             <div className="sub">
               {searching && (
+                <div role="search" className="search-box">
                 <input
                   ref={(input) => {
                     searchBox.current = input
@@ -1062,22 +1122,28 @@ export const App = () => {
                     event.preventDefault()
                   }}
                 />
+                </div>
               )}
               {many ? (
                 <span className="picked-count" role="status">
                   {many.length} selected
                 </span>
               ) : searching ? null : (
-                [{ id: 'all', label: 'All' }, ...accounts].map(({ id, label }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={state.account === id}
-                    onClick={() => dispatch({ type: 'account', account: id })}
-                  >
-                    {label}
-                  </button>
-                ))
+                <div className="account-filter" role="group" aria-labelledby="account-filter-label">
+                  <span id="account-filter-label" className="faint">
+                    Accounts
+                  </span>
+                  {[{ id: 'all', label: 'All' }, ...accounts].map(({ id, label }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={state.account === id}
+                      onClick={() => dispatch({ type: 'account', account: id })}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
           )}
@@ -1114,6 +1180,7 @@ export const App = () => {
               )}
             </>
           )}
+          </main>
         </>
       )}
 
@@ -1175,9 +1242,9 @@ export const App = () => {
 
       {palette && <CommandMenu commands={commands} onRun={runCommand} onClose={() => setPalette(false)} />}
 
-      {(outgoing || state.toast) && (
-        <div
+      <div
           className="toasts"
+          role="status"
           onPointerEnter={() => setHeldToast(state.toast)}
           onPointerLeave={() => setHeldToast(null)}
           onFocus={() => setHeldToast(state.toast)}
@@ -1186,7 +1253,7 @@ export const App = () => {
           }}
         >
           {outgoing && (
-            <p className="toast" role="status">
+            <p className="toast">
               Sending…
               <button type="button" title="Undo (Z)" onClick={undoSend}>
                 Undo
@@ -1194,7 +1261,7 @@ export const App = () => {
             </p>
           )}
           {state.toast && (
-            <p className="toast" role="status">
+            <p className="toast">
               {state.toast.text}
               {(state.toast.undo || state.toast.restore || state.toast.revert) && (
                 <button type="button" title="Undo (Z)" onClick={() => void undo(state.toast ?? undefined)}>
@@ -1203,8 +1270,7 @@ export const App = () => {
               )}
             </p>
           )}
-        </div>
-      )}
+      </div>
     </div>
   )
 }
