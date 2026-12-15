@@ -34,13 +34,13 @@ Themes 1 to 13, 113 criteria:
 
 | Verdict | Before | After |
 |---|---|---|
-| Conforming (C) | 39 | 57 |
-| Non-conforming (NC) | 18 | 0 |
+| Conforming (C) | 39 | 59 |
+| Non-conforming (NC) | 19 | 0 |
 | Not applicable (NA) | 52 | 52 |
-| To verify by hand | 4 | 4 |
-| **Conformance rate (C / (C + NC))** | **68 %** | **100 %, pending the 4 manual checks** |
+| To verify by hand | 3 | 2 |
+| **Conformance rate (C / (C + NC))** | **67 %** | **100 %, pending the 2 manual checks** |
 
-Two of the 18 failures blocked keyboard users completely. Themes 15 to 17 (20 criteria) are not applicable; theme 14 (3 criteria, documentation) was not evaluated.
+Two of the 19 failures blocked keyboard users completely. Themes 15 to 17 (20 criteria) are not applicable; theme 14 (3 criteria, documentation) was not evaluated.
 
 ## What was fixed
 
@@ -136,13 +136,13 @@ NA: no media and no tables.
 | Criterion | Level | Verdict | Notes |
 |---|---|---|---|
 | 10.1–10.3 | A | C | |
-| 10.4 | AA | To verify | Sizes are in px, which browsers zoom; check at 200 % |
+| 10.4 | AA | C | Checked at 200 % (a 1280 px window shown at 640 × 400 CSS px) on 11 screens: nothing cut off, no sideways scrolling |
 | 10.5 | AA | C | Text and background colours are always set together |
 | 10.6 | A | C | Links are underlined |
 | 10.7 | A | C, was NC | |
 | 10.8 | A | C | Text for assistive technologies only is hidden with `.visually-hidden`, on purpose |
 | 10.9, 10.10 | A | C | |
-| 10.11 | AA | To verify | There is a layout below 640 px; check at 320 px wide |
+| 10.11 | AA | C, was NC | Checked at 320 × 640 and 320 × 256 on 11 screens. The mailbox bar did not wrap, which cut off "Spam" and made every screen scroll 34 px sideways; the From address and the address suggestions ran off the edge when writing. All three now fit |
 | 10.12 | AA | To verify | Rows cut long subjects with an ellipsis; the full text is in the thread |
 | 10.13 | AA | NA | Only native `title` tooltips |
 | 10.14 | A | NA | |
@@ -213,7 +213,7 @@ The media query alone would not satisfy RAWeb: its glossary defines the mechanis
 2. **The default look stays below 4.5:1** for secondary text. It conforms through the mechanism, but people who do not know about the setting still get the light greys. Making the higher contrast palette the default would remove the question.
 3. **Mail written in HTML** (the "Original" view) is as accessible as its sender made it. The plain text view is the default.
 4. **The Mac app** (`desktop/`): its window, menus and Dock behaviour were not audited.
-5. The four criteria marked "To verify" need a person and a browser.
+5. The two criteria marked "To verify" (10.12 text spacing, 13.1 time limits) need a person and a browser.
 
 ## How to check it
 
