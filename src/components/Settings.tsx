@@ -5,6 +5,7 @@ import { GmailGuide } from './GmailGuide'
 import { Grow } from './Grow'
 import { Header, type HeaderProps } from './Header'
 import { setSingleKeys, singleKeysOn } from '../shortcuts'
+import { moreContrastOn, setMoreContrast } from '../contrast'
 
 interface Props {
   readonly app: AppState
@@ -217,7 +218,7 @@ const Switch = ({
         onClick={() => onChange(!on)}
       >
         <span>{label}</span>
-        <span className={on ? 'strong' : 'faint'} aria-hidden="true">
+        <span className={on ? 'strong' : 'switch-off'} aria-hidden="true">
           {on ? 'On' : 'Off'}
         </span>
       </button>
@@ -232,6 +233,7 @@ export const Settings = ({ app, header, onApp, onClose, onShortcuts }: Props) =>
   const [removeError, setRemoveError] = useState('')
   const [guideOpen, setGuideOpen] = useState(false)
   const [singleKeys, setSingleKeysShown] = useState(singleKeysOn)
+  const [moreContrast, setMoreContrastShown] = useState(moreContrastOn)
   const remove = async (account: Account) => {
     setRemoval(null)
     setRemoveError('')
@@ -260,6 +262,23 @@ export const Settings = ({ app, header, onApp, onClose, onShortcuts }: Props) =>
       <main id="main" tabIndex={-1}>
       <h1 className="page-title" tabIndex={-1}>Settings</h1>
       <div className="settings">
+
+        <section>
+          <h2>Display</h2>
+          <Switch
+            label="More contrast"
+            on={moreContrast}
+            onChange={(on) => {
+              setMoreContrast(on)
+              setMoreContrastShown(on)
+            }}
+          >
+            <p className="faint">
+              Darkens dates, previews, labels and other secondary text so it is easier to read. It is also on whenever
+              your system asks for more contrast (macOS: System Settings › Accessibility › Display › Increase contrast).
+            </p>
+          </Switch>
+        </section>
 
         <section>
           <h2>Reading</h2>

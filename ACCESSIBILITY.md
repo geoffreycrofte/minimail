@@ -18,13 +18,15 @@ The audit was made with the [Luxembourg accessibility skillset](https://github.c
 
 Automated check (axe-core 4, WCAG 2.1 A/AA and best practice, Chromium), demo mail:
 
-| Screen | Before | After |
-|---|---|---|
-| Inbox | 3 rules, 57 contrast failures | 0 |
-| Thread | 3 rules, 12 contrast failures | 0 |
-| Write | 4 rules, 9 contrast failures | 0 |
-| Settings | 3 rules, 17 contrast failures | 0 |
-| Keyboard shortcuts | 3 rules, 5 contrast failures | 0 |
+| Screen | Before | After, default look | After, more contrast |
+|---|---|---|---|
+| Inbox | 3 rules, 57 contrast failures | contrast only, 55 failures | 0 |
+| Thread | 3 rules, 12 contrast failures | contrast only, 14 failures | 0 |
+| Write | 4 rules, 9 contrast failures | contrast only, 9 failures | 0 |
+| Settings | 3 rules, 17 contrast failures | contrast only, 15 failures, none on the More contrast switch or the way to it | 0 |
+| Keyboard shortcuts | 3 rules, 5 contrast failures | contrast only, 6 failures | 0 |
+
+The default look keeps its light grey secondary text on purpose. RAWeb 3.2 accepts it as long as a mechanism shows the same page at 4.5:1 or more (tests 3.2.1 and 3.2.5): see [Contrast](#contrast) below. axe does not know about that mechanism, so it still reports the default look.
 
 Automated tools find about a third of the problems. The criteria below were reviewed by reading the code against each RAWeb test.
 
@@ -55,9 +57,10 @@ The shortcut handler in `src/App.tsx` looked up the pressed key among the comman
 | Criterion | Problem | Fix |
 |---|---|---|
 | 3.1 (A) | Unread mail was shown only by bold text and a blue dot | Each unread row now also says "Unread" to assistive technologies; selected rows say "Selected" |
-| 3.2 (AA) | Secondary text (`--faint`: dates, previews, tags, inactive mailboxes, field labels, placeholders) was about 3:1 in light mode and 3.9:1 in dark | `--faint` is 5.7:1 on white and 6.5:1 on black; `--soft` was darkened to keep the hierarchy |
+| 3.2 (AA) | Secondary text (`--faint`: dates, previews, tags, inactive mailboxes, field labels, placeholders) was about 3:1 in light mode and 3.9:1 in dark, with no way to change it | A higher contrast palette, used when the system asks for more contrast or when Settings › Display › More contrast is on. See [Contrast](#contrast) |
 | 7.1 (A) | `aria-label` on plain `span` elements (unread count, "Selected") is not read reliably; the "Original" button combined `aria-pressed` with a label that changes; switches read "Load pictures On, on" | Visually hidden text instead of `aria-label` on spans; the Original/Text button is a plain button with a title; the On/Off text is hidden from assistive technologies and each switch is described by its explanation |
 | 7.3 (A) | Focus was lost to the page when the focused button disappeared or was disabled (Summarize, More, Remove account) | Summarize and More stay focusable while busy; the summary takes focus when it arrives; the account removal confirmation moves focus to Keep, and back to Remove |
+| 13.1 (A), WCAG 2.2.1 | Toasts, and their Undo, disappeared after 6 seconds | Toasts stay until the next one replaces them, Dismiss is pressed, or Esc on the list when nothing else is open |
 | 7.5 (AA) | Toasts ("Archived …", "Sending…") were added inside a new `role="status"` element, which screen readers often ignore; errors had no role; summarizing and copying were silent | One status region is always present for toasts; errors use `role="alert"`; summarizing, "Summary ready", "Copied" and "Looking through your mail…" on Subscriptions are announced |
 | 8.6 (A) | Every screen was titled "Minimail" | The title names the screen: "Inbox (5 unread) – Minimail", the subject of the open thread, "Write – Minimail", "Settings – Minimail" |
 | 9.1 (A) | No level 1 heading on the mailboxes or when writing; senders in a thread were not headings | A visually hidden `h1` names the mailbox ("Inbox", "Search results") or "New message"; each open message starts with an `h2` naming its sender |
@@ -91,7 +94,7 @@ C: conforming. NC: non-conforming. NA: not applicable. "Was NC" marks what this 
 | Criterion | Level | Verdict | Notes |
 |---|---|---|---|
 | 3.1 | A | C, was NC | Unread and selected are also given in text |
-| 3.2 | AA | C, was NC | Smallest ratio now 4.9:1 (secondary text on a selected row, light mode) |
+| 3.2 | AA | C, was NC | Through the contrast mechanism (3.2.5): smallest ratio 4.9:1 with it on (secondary text on a selected row, light mode). The default look is about 3:1 |
 | 3.3 | AA | C | Unread dot 5.6:1, focus outlines use the text colour or the caret colour (5.6:1 light, 7:1 dark) |
 
 ### 4. Multimedia, 5. Tables
@@ -175,7 +178,7 @@ NA: no media and no tables.
 ### 13. Consultation
 | Criterion | Level | Verdict | Notes |
 |---|---|---|---|
-| 13.1 | A | To verify | The list refreshes every 30 s by script, which RAWeb's tests do not cover; toasts disappear after 6 s but stay while hovered or focused |
+| 13.1 | A | To verify | The list refreshes every 30 s by script, which RAWeb's tests do not cover. Toasts no longer have a time limit. The 10 s to undo a send is the send itself, not a reading limit |
 | 13.2 | A | C | New windows open only from a link you activate |
 | 13.3–13.6 | A | NA | |
 | 13.7, 13.8 | A | C | No flashing; the only motion is an 80 ms row tint, off with reduced motion |
@@ -186,10 +189,28 @@ NA: no media and no tables.
 ### 14–17. EN 301 549 themes
 Theme 14 (documentation and accessibility features) was not evaluated; this file is a start. Minimail has no editing tool for others' content, no support service and no real-time communication: themes 15–17 are NA.
 
+## Contrast
+
+Minimail has two palettes. Only the secondary text changes: `--faint` (dates, previews, tags, inactive mailboxes, field labels, placeholders) and `--soft` (buttons, read mail).
+
+| | Default | More contrast |
+|---|---|---|
+| `--faint` on white | about 3:1 | 5.7:1 |
+| `--faint` on black | about 3.9:1 | 6.5:1 |
+| `--soft` on white | 6.2:1 | 9.3:1 |
+| `--soft` on black | 8.3:1 | 11.2:1 |
+
+The higher contrast palette is used when either of these is true:
+
+- the system asks for more contrast: the CSS media query `prefers-contrast: more`, which macOS turns on with System Settings › Accessibility › Display › Increase contrast;
+- **Settings › Display › More contrast** is on. Minimail remembers it in the browser.
+
+The media query alone would not satisfy RAWeb: its glossary defines the mechanism as a component of the page that the user activates. That is why the switch exists. Following RAWeb, the switch and the way to it (the Settings button) meet 4.5:1 in the default look themselves.
+
 ## What is left
 
 1. **The keyboard cursor (J, K) is marked by a 5 % tint**, and only on devices with a mouse. It is not DOM focus, so it is not a 10.7 failure, but people with low vision cannot see it. A bar in the caret colour, like the active option in menus, would fix it.
-2. **Toasts with Undo leave after 6 seconds.** They stay while hovered or focused, and Z undoes the last change at any time, but a setting for a longer delay would help people who read slowly.
+2. **The default look stays below 4.5:1** for secondary text. It conforms through the mechanism, but people who do not know about the setting still get the light greys. Making the higher contrast palette the default would remove the question.
 3. **Mail written in HTML** (the "Original" view) is as accessible as its sender made it. The plain text view is the default.
 4. **The Mac app** (`desktop/`): its window, menus and Dock behaviour were not audited.
 5. The four criteria marked "To verify" need a person and a browser.
@@ -204,8 +225,9 @@ Start the demo: `bun install`, then `bun run demo`, and open http://localhost:87
 4. **Single-key shortcuts.** In Settings › Keyboard, turn "Single-key shortcuts" off. Back on the inbox, E, C and / do nothing; ⌘K still opens the command menu, which runs everything. Turn it back on.
 5. **Errors.** Press C, then Send with nothing filled in: "Add someone to send this to." is read out, and focus goes to To. With VoiceOver, To is announced as invalid, followed by the message.
 6. **Screen reader** (VoiceOver: ⌘F5 on macOS). On the inbox, rows read "Unread, Ledgerline, Your payout…". Archive a thread with E: "Archived …" is read out. In a thread, the rotor's headings list has the subject and each sender. Press Summarize: "Summarizing…", then the summary is read.
-7. **Contrast.** In light and dark mode, dates, previews and inactive mailbox names are readable; check them with a contrast tool if in doubt (at least 4.5:1).
-8. **Zoom and reflow.** Zoom to 200 %, then make the window 320 px wide: nothing is cut off or overlaps, and there is no horizontal scrolling.
-9. **Automated.** With the axe DevTools extension, each screen reports no violations.
+7. **Contrast.** Turn on Settings › Display › More contrast: dates, previews and inactive mailbox names get darker, in light and dark mode (at least 4.5:1 with a contrast tool). Turn it off, then turn on Increase contrast in macOS: the same darker palette appears.
+8. **Toasts.** Archive a thread with E and wait: the toast and its Undo stay. Esc or × closes it.
+9. **Zoom and reflow.** Zoom to 200 %, then make the window 320 px wide: nothing is cut off or overlaps, and there is no horizontal scrolling.
+10. **Automated.** With More contrast on, the axe DevTools extension reports no violations on any screen. With it off, it reports only contrast.
 
 Found a barrier? Open an issue and say which screen, what you used (keyboard, screen reader and version, zoom), and what happened.

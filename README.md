@@ -85,7 +85,10 @@ many quota units. it keeps the last 1000 lines.
 ## accessibility
 
 made to work with the keyboard alone and with a screen reader. single-key
-shortcuts can be turned off in settings › keyboard, for speech input. audited
+shortcuts can be turned off in settings › keyboard, for speech input, and
+settings › display › more contrast darkens the light greys (it follows your
+system's increase contrast setting too). toasts stay until you close them.
+audited
 against [RAWeb 1.1](https://accessibilite.public.lu/en/raweb1.1/), level AA,
 with [checkfox.eu](https://checkfox.eu). see
 [ACCESSIBILITY.md](ACCESSIBILITY.md) for the results, what is left and how to
