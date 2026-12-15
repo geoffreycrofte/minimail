@@ -61,7 +61,6 @@ const EMPTY: Readonly<Record<View, string>> = {
 
 const REFRESH_MS = 30_000
 const UNDO_SEND_MS = 10_000
-const TOAST_MS = 6_000
 const MINUTE = 60_000
 const REFRESH_WHILE_TAGGING_MS = 8_000
 const SEARCH_DELAY_MS = 250
@@ -154,7 +153,6 @@ export const App = () => {
   const [replyVersion, setReplyVersion] = useState(0)
   const outbox = useRef<{ readonly timer: ReturnType<typeof setTimeout>; readonly sendNow: () => void; readonly undo: () => Promise<void> } | null>(null)
   const [outgoing, setOutgoing] = useState(false)
-  const [heldToast, setHeldToast] = useState<Toast | null>(null)
   const hold = (saved: SavedIn | null) => {
     if (saved) setLeaving((ids) => new Set(ids).add(saved.id))
   }
@@ -366,11 +364,7 @@ export const App = () => {
     }
   }, [awaitingTags, refresh, loadApp])
 
-  useEffect(() => {
-    if (!state.toast || state.toast === heldToast) return
-    const timer = setTimeout(() => dispatch({ type: 'toast', toast: null }), TOAST_MS)
-    return () => clearTimeout(timer)
-  }, [state.toast, heldToast])
+  const dismissToast = () => dispatch({ type: 'toast', toast: null })
 
   const show = (next: Screen) => {
     screens.current[screens.current.length - 1] = next
@@ -1006,6 +1000,7 @@ export const App = () => {
         if (step === 'back') back()
         else if (step === 'closeSearch') dispatch({ type: 'query', query: null })
         else if (step === 'clearSelection') setSelected(new Set())
+        else if (step === 'nothing' && latest.current.toast) dismissToast()
         return
       }
       if (typing || event.metaKey || event.ctrlKey || event.altKey) return
@@ -1245,12 +1240,6 @@ export const App = () => {
       <div
           className="toasts"
           role="status"
-          onPointerEnter={() => setHeldToast(state.toast)}
-          onPointerLeave={() => setHeldToast(null)}
-          onFocus={() => setHeldToast(state.toast)}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) setHeldToast(null)
-          }}
         >
           {outgoing && (
             <p className="toast">
@@ -1263,11 +1252,17 @@ export const App = () => {
           {state.toast && (
             <p className="toast">
               {state.toast.text}
-              {(state.toast.undo || state.toast.restore || state.toast.revert) && (
-                <button type="button" title="Undo (Z)" onClick={() => void undo(state.toast ?? undefined)}>
-                  Undo
+              <span className="toast-actions">
+                {(state.toast.undo || state.toast.restore || state.toast.revert) && (
+                  <button type="button" title="Undo (Z)" onClick={() => void undo(state.toast ?? undefined)}>
+                    Undo
+                  </button>
+                )}
+                <button type="button" className="toast-close" title="Dismiss (Esc)" onClick={dismissToast}>
+                  <span aria-hidden="true">×</span>
+                  <span className="visually-hidden">Dismiss</span>
                 </button>
-              )}
+              </span>
             </p>
           )}
       </div>

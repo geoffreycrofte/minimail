@@ -1124,6 +1124,20 @@ main > .problem {
   text-underline-offset: 3px;
 }
 
+.toast-actions {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.toast .toast-close {
+  min-width: 24px;
+  min-height: 24px;
+  margin: -4px -6px -4px 0;
+  text-align: center;
+  text-decoration: none;
+}
+
 .subscriptions-about {
   max-width: 620px;
   margin: 8px 0 0;
